@@ -17,6 +17,11 @@ import re
 VERSION = "0.8.1"
 LAST_MODIFY_TIME = "2023-06-22 13:52:05"
 
+
+class _InvalidArgument(ValueError):
+    """Invalid query parameters supplied by the caller."""
+
+
 def asexec():
     FX = 0
     sort = 0
@@ -72,8 +77,12 @@ def asexec():
             print("Last modify:", LAST_MODIFY_TIME)
             sys.exit()
 
-    output = main(FX, sort, time, plot, csv, pt, op, bar)
-    sys.exit() 
+    try:
+        main(FX, sort, time, plot, csv, pt, op, bar)
+    except _InvalidArgument as error:
+        print(error, file=sys.stderr)
+        sys.exit(2)
+    sys.exit()
 
 
 def bocfx(FX=0, sort=0, time=-1, plot=0, csv=0, pt=0, op=os.path.join('~', 'bocfx_output'), bar=0):
@@ -135,9 +144,8 @@ def main(FX, sort, time, plot, csv, pt, op, bar):
         for i in FX:
             try:
                 FX_ed.append(FXdict[i])
-            except:
-                print('FX Value error!')
-                exit()
+            except KeyError:
+                raise _InvalidArgument("Unknown FX code: {!r}".format(i)) from None
         FX_or = FX.copy()
         FX = FX_ed
 
@@ -175,8 +183,7 @@ def main(FX, sort, time, plot, csv, pt, op, bar):
             sort = '(FX_or[i],SE_A,BN_A,time)'
             output = [(len(FX),'SE_ASK','BN_ASK','Time')]
         else:
-            print("Sort Value error!")
-            exit()
+            raise _InvalidArgument("Invalid sort option")
 
     else:
         sort = '(FX_or[i],SE_B,BN_B,SE_A,BN_A,BOC_C,time)'
@@ -201,7 +208,7 @@ def main(FX, sort, time, plot, csv, pt, op, bar):
             nothing = str(today_nof)
 
         else:
-            print("Incorrect time input!")
+            raise _InvalidArgument("Incorrect time input!")
 
         all_task = []
         for i in range(len(FX)):
